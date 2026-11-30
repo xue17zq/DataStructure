@@ -2,6 +2,7 @@ version: 1
 
 course:
   name: 数据结构
+  id: data-structure
   timezone: Asia/Shanghai
   title_template: "[{student_id}{student_name}]{assignment_id}作业提交"
   submission_path_template: "{student_id}{student_name}/{assignment_id}"
@@ -10,17 +11,48 @@ course:
 features:
   auto_merge: true
   comment_review: true
-  close_late_pr: true
+  close_late_pr: false
   ai_review: true
   ai_feedback: true
   ocr_review: false
   vision_review: true
   metrics: true
+  grading: true
 
 defaults:
   min_nonempty_lines: 10
   allow_extra_files: false
   late_close_after_days: 7
+
+# 迟交不再阻止合并，只影响成绩上限（详见 course-pr-reviewer README）。
+# 制度上线前已发布的作业标注 legacy：不扣分、不虚构分数；新作业标注 tiered。
+grading:
+  storage:
+    branch: grades
+    schema_version: 1
+    write_receipts: true
+    # 合并后不在审核任务里重建报表：一次重建要读几百份收据，会吃掉
+    # GITHUB_TOKEN 的每小时额度。交给每日 grade-reconcile 或手工 grade export。
+    export_on_finalize: false
+  policy_version: 2026-fall-v1
+  defaults:
+    max_points: "10.00"
+    legacy:
+      record_completion: true
+      fixed_points: null
+    tiered:
+      grace:
+        enabled: true
+        hours: 48
+        require_substantive_snapshot: true
+      bands:
+        - { max_late_hours: 0, cap_percent: 100 }
+        - { max_late_hours: 48, cap_percent: 90 }
+        - { max_late_hours: 168, cap_percent: 75 }
+        - { max_late_hours: 336, cap_percent: 60 }
+        - { max_late_hours: 672, cap_percent: 40 }
+        - { max_late_hours: null, cap_percent: 20 }
+      after_final_accept: reject_merge
 
 ai:
   providers:
@@ -70,6 +102,8 @@ vision:
 assignments:
   Lab1:
     deadline: "2026-09-08T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 4
     allow_extra_files: false
     required_files:
@@ -90,6 +124,8 @@ assignments:
       - 截图必须来自学生本人的电脑环境并使用电脑截图功能；出现手机拍摄造成的反光、摩尔纹、明显倾斜或文字无法辨认时判为不合格。
   Lab2:
     deadline: "2026-09-11T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 10
     allow_extra_files: false
     required_files:
@@ -102,6 +138,8 @@ assignments:
       - 只检查是否完成作答和程序是否完整，不判断选项、实验数据和程序结果是否正确。
   Lab3:
     deadline: "2026-09-15T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     required_files:
@@ -117,6 +155,8 @@ assignments:
       - 只检查是否完成作答和程序是否完整，不判断选项、程序输出和文字回答是否正确。
   Lab4:
     deadline: "2026-09-18T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     required_files:
@@ -131,6 +171,8 @@ assignments:
       - 只检查是否完成作答和程序是否完整，不判断选项、程序输出和文字回答是否正确。
   Lab5:
     deadline: "2026-09-22T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: true
@@ -188,6 +230,8 @@ assignments:
         允许不同 CLion 版本、操作系统、主题、窗口排列、字节高亮和无关提示。图片须为本人电脑的真实截图；不接受手机拍屏、示意图或拼接修改的结果。只有关键内存地址或字节确实无法辨认、无法确认上述关系时，才因证据不足进入人工复核。
   Lab6:
     deadline: "2026-09-29T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: true
@@ -244,6 +288,8 @@ assignments:
         图片须为本人电脑的真实截图；不接受手机拍屏、示意图或拼接修改的结果。证据不足时进入人工复核，不直接判定不合格。
   Lab7:
     deadline: "2026-10-02T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -272,6 +318,8 @@ assignments:
         本文本阶段只检查三个文件的接口结构、程序完整性与作答完整性，不判断选项、运行结果或解释是否正确。
   Lab8:
     deadline: "2026-10-11T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: true
@@ -317,6 +365,8 @@ assignments:
         只按上述调用栈与已初始化变量验收，不额外要求断点行号、完整源文件、返回地址、Memory View 或标准库帧。左栏中未被选中的灰色行不算缺失帧，当前帧的行号与调用者帧的行号含义不同也不按错误处理。仅有 Run 输出而无 Debug 面板不满足要求；关键内容无法辨认时进入人工复核。
   Lab9:
     deadline: "2026-10-16T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -356,8 +406,12 @@ assignments:
         Lab9.md 的 6.4 八行复杂度表全部填写复杂度和理由，首行 enqueue、dequeue、front 三个操作都须覆盖；6.5 三题分别用两三句话作答，最后一题包含队列人数与服务时间不同的例子；6.6 粘贴本人队列与循环分配器的两条测试汇总，说明银行逐轮输出是否与 5.5 一致，粘贴银行最终统计并核对人数关系，有错误时简述修正方法。填写区域不能为空或仍为“填写”等占位内容，教师前文的示例输出不能代替 6.6 的本人运行记录。
       - >-
         本文本阶段沿用本课程的接口结构、程序完整性和作答完整性审核，不判断运行数值、手工追踪、复杂度或解释是否正确，也不声称已实际编译或运行学生程序；正确性由课程后续检测进一步检查。Lab9.md 应保留完整模板并完成第六节，第一至五节的教师说明和示例不要求改写成个人结果；行数和各类源码符号数量由前置确定性检查负责，数量通过不代表作答完成。本次不启用第二阶段的固定题号、结构清单或逐题结构化返回规则。
+      - >-
+        迟交由系统按课程规则处理，不阻止合并；文本审核只检查作业内容本身是否完整准确，严禁以超过截止时间、推送时间晚于截止时间为由判定 FAIL，也不要将报告模板中的截止时间说明当成内容驳回依据。
   Lab10:
     deadline: "2026-10-22T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -387,6 +441,8 @@ assignments:
         本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项和源码符号数量由前置确定性检查负责，数量通过不代表作答完成。
   Lab11:
     deadline: "2026-10-23T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -423,6 +479,8 @@ assignments:
         本文本阶段只检查接口结构、程序完整性和作答完整性，不判断遍历序列、手工追踪、复杂度或文字解释是否正确，也不声称已实际编译或运行学生程序；正确性由课程后续检测进一步检查。Lab11.md 应保留完整模板并完成第六节，第一至五节的教师说明与示例不要求改写成个人结果；行数和各类源码符号数量由前置确定性检查负责，数量通过不代表作答完成。本次不启用第二阶段的固定题号、结构清单或逐题结构化返回规则。
   Lab12:
     deadline: "2026-10-27T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -457,6 +515,8 @@ assignments:
         本文本阶段只检查接口结构、程序完整性和作答完整性，不判断运行数值、手工追踪、复杂度或文字解释是否正确，也不声称已实际编译或运行学生程序；正确性由课程后续检测进一步检查。Lab12.md 应保留完整模板并完成第六节，第一至五节的教师说明与示例不要求改写成个人结果；行数和各类源码符号数量由前置确定性检查负责，数量通过不代表作答完成。本次不启用第二阶段的固定题号、结构清单或逐题结构化返回规则。
   Lab13:
     deadline: "2026-10-29T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -488,6 +548,8 @@ assignments:
         本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项和源码符号数量由前置确定性检查负责，数量通过不代表作答完成。
   Lab14:
     deadline: "2026-10-30T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -533,6 +595,8 @@ assignments:
         本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项和源码符号数量由前置确定性检查负责，数量通过不代表作答完成。
   Lab15:
     deadline: "2026-11-03T00:00:00+08:00"
+    grading:
+      mode: legacy
     min_nonempty_lines: 5
     allow_extra_files: false
     vision_review: false
@@ -557,3 +621,186 @@ assignments:
         答案只能通过勾选产生，学生不得在提交文件中自行添加正确答案、答案解析或答案速查表；除勾选外不得改动作答说明等教师模板文字。
       - >-
         本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项和源码符号数量由前置确定性检查负责，数量通过不代表作答完成。
+  Lab16:
+    deadline: "2026-11-07T00:00:00+08:00"
+    grading:
+      mode: legacy
+    min_nonempty_lines: 5
+    allow_extra_files: false
+    vision_review: false
+    ocr_review: false
+    report_template: homework/Lab16/Lab16.md
+    # 第一阶段数量预检，仅对本次新发布的 Lab16 启用，不影响 Lab1—Lab15。
+    template_metrics:
+      enabled: true
+      report_file: Lab16.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    required_files:
+      - Lab16.md
+      - imgs/2024_q4_stem1.png
+      - imgs/2013_q8_stem1.png
+      - imgs/2016_q6_stem1.png
+      - imgs/2015_q6_stem1.png
+      - imgs/2020_q7_stem1.png
+      - imgs/2012_q7_stem1.png
+      - imgs/2016_q8_stem1.png
+      - imgs/2021_q8_stem1.png
+      - imgs/2010_q8_stem1.png
+      - imgs/2014_q7_stem1.png
+      - imgs/2018_q7_stem1.png
+      - imgs/2021_q7_stem1.png
+      - imgs/2013_q9_stem1.png
+      - imgs/2019_q5_stem1.png
+      - imgs/2022_q7_stem1.png
+    review_points:
+      - >-
+        本次为纯书面作业，只提交 Lab16.md 和 imgs 目录下的 15 张题图，共 16 个文件，没有程序；不得因缺少 CMakeLists.txt、源码文件、运行截图、程序输出或 imgs 目录中的其他图片而判为不完整。
+      - >-
+        imgs 目录中的 15 张题图必须与 homework/Lab16/imgs/ 中的同名文件逐一对应，不得修改、重命名、替换或删除；Lab16.md 中所有图片引用路径必须保持不变。题 9、题 12、题 14、题 16、题 17、题 18、题 19、题 20、题 22、题 24、题 26、题 29、题 30、题 31、题 33 各有一张题图，文件名依次为 2024_q4_stem1.png、2013_q8_stem1.png、2016_q6_stem1.png、2015_q6_stem1.png、2020_q7_stem1.png、2012_q7_stem1.png、2016_q8_stem1.png、2021_q8_stem1.png、2010_q8_stem1.png、2014_q7_stem1.png、2018_q7_stem1.png、2021_q7_stem1.png、2013_q9_stem1.png、2019_q5_stem1.png、2022_q7_stem1.png；缺少任一题图文件或改动引用路径判为不完整。
+      - >-
+        Lab16.md 必须保留作业模板的完整题目结构：题 1 到题 33 共 33 道单项选择题，按题型分为七组，每题 4 个选项，全卷共 132 个选项；不得删除、合并、新增题目或选项，不得改写题面，不得调整选项顺序，不得把按题型分组改回按年份分组。
+      - >-
+        每道题必须作答：将该题所选选项前的 [ ] 改为 [x]，全卷恰好 33 处 [x]，每题恰好一处；不能全部不选，也不能一题勾选多项。整卷没有任何 [x]、某题未勾选或一题多选均判为未完成作答。
+      - >-
+        答案只能通过勾选产生，学生不得在提交文件中自行添加正确答案、答案解析或答案速查表；除勾选外不得改动作答说明等教师模板文字。
+      - >-
+        本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项和源码符号数量由前置确定性检查负责，数量通过不代表作答完成。
+  Lab17:
+    deadline: "2026-11-13T00:00:00+08:00"
+    grading:
+      mode: legacy
+    min_nonempty_lines: 5
+    allow_extra_files: false
+    vision_review: false
+    ocr_review: false
+    report_template: homework/Lab17/Lab17.md
+    template_metrics:
+      enabled: true
+      report_file: Lab17.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    required_files:
+      - graph.cpp
+      - traversal.cpp
+      - Lab17.md
+    review_points:
+      - >-
+        本次只提交 graph.cpp、traversal.cpp、Lab17.md 三个文件。graph.h、main.cpp、CMakeLists.txt 是 homework/Lab17 中的教师公共文件，只在本地保留用于构建和 CTest，不修改、不提交；不得因缺少这三个公共文件、截图、imgs、运行日志或其他源文件而判为不完整。学生三个文件与教师三个文件放在同一目录即可构成 C++17 程序。
+      - >-
+        graph.cpp 保留 graph.h 的包含、教师提供的 initGraph 和 printMatrix，以及 bool insertEdge(Graph& graph, int from, int to)、bool removeEdge(Graph& graph, int from, int to) 的接口。两处 TODO 须补全为真实实现并删除对应 TODO 占位注释：使用 numVertices 判断编号范围，非法编号、自环、重复插入或删除不存在的边时拒绝且不修改图；成功时修改对应矩阵位置并更新 numEdges，无向图同步处理两个对称位置但边数只改变一次，有向图只处理指定方向。不能写成空函数或占位返回，不得另写 main 或用其他容器代替邻接矩阵。
+      - >-
+        traversal.cpp 保留 graph.h、iostream、queue 的包含，以及 dfs、dfsAll、bfs、bfsAll 的名称、参数和返回类型；四处 TODO 须完成真实搜索并删除对应 TODO 占位注释。dfs 和 bfs 接受 const Graph&、合法起点编号 int 和 bool visited[]；全图函数接受 const Graph&。DFS 按“判断已访问、标记并输出、递归邻接点”的方式实现，BFS 使用 std::queue<int>，入队时标记，循环出队、输出、扩展邻接点。邻接点按编号递增扫描，只沿 edge[v][w] 表示的出边；访问即输出顶点字符和空格，不在搜索中输出标签或换行。不得写死序列，不得以栈模拟替代递归或以递归替代 BFS 队列。
+      - >-
+        dfsAll 与 bfsAll 各自在函数内初始化一次 bool visited[MAXV] 数组，按编号递增检查全部顶点，对未访问顶点启动单次搜索；单次 dfs、bfs 共享并更新调用者传入的数组，不重置访问记录。空图不输出，已标记起点直接返回；不得增加全局访问数组、每启动一次搜索就清空数组，或删除教师提供的接口。
+      - >-
+        Lab17.md 保留操作手册的章节结构和第七节实验记录：7.1 粘贴本人运行 lab17_graph 得到的邻接矩阵、顶点数/边数、从 A 出发的 DFS/BFS、全图 DFS/BFS，以及 18 组测试的完整输出和最后一行汇总；7.2 完成三个总结问题（DFS 与 BFS 输出顺序的差异、BFS 为什么在入队时标记、矩阵版全图遍历为什么是 O(n²) 而不是 O(n+e)）。填写位置不得留空或保留“（填写）”；不要求抄写题目、不要求截图，手册中的示例输出不能代替本人运行记录。
+      - >-
+        本文本阶段检查接口、真实代码任务和作答完整性，不判断矩阵数据、遍历序列、复杂度或解释是否正确，不声称已编译运行学生程序；正确性由课程后续检测进一步检查。第七节之外的教师说明和预期输出不要求改写为个人结果。报告行数和符号数量由前置确定性检查负责，数量通过不代表作答完成；本次不启用第二阶段固定题号或逐题结构化返回规则。
+  Lab18:
+    enabled: true
+    deadline: "2026-11-24T00:00:00+08:00"
+    # 首个启用分段迟交计分的作业（tiered），分档与修正期取 grading.defaults.tiered；
+    # 上线顺序与回滚步骤见 .github/grading-migration.md。
+    grading:
+      mode: tiered
+      max_points: "10.00"
+    min_nonempty_lines: 5
+    allow_extra_files: false
+    vision_review: false
+    ocr_review: false
+    report_template: homework/Lab18/Lab18.md
+    # 第一阶段数量预检，仅对本次新发布的 Lab18 启用，不影响 Lab1—Lab17。
+    template_metrics:
+      enabled: true
+      report_file: Lab18.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    required_files:
+      - Lab18.md
+      - imgs/2017_q8_stem1.png
+    review_points:
+      - >-
+        本次为纯书面作业，只提交 Lab18.md 和 imgs 目录下的 1 张题图，共 2 个文件，没有程序；不得因缺少 CMakeLists.txt、源码文件、运行截图、程序输出或 imgs 目录中的其他图片而判为不完整。
+      - >-
+        imgs/2017_q8_stem1.png 必须原样复制自 homework/Lab18/imgs/ 中的同名文件，不得修改、重命名、替换或删除；Lab18.md 中题 4 的图片引用保持 imgs/2017_q8_stem1.png 原路径不变。缺少该题图文件或改动引用路径判为不完整。
+      - >-
+        Lab18.md 必须保留作业模板的完整题目结构：题 1 到题 7 共 7 道单项选择题，按题型分为三组，每题 4 个选项，全卷共 28 个选项；不得删除、合并、新增题目或选项，不得改写题面，不得调整选项顺序，不得把按题型分组改回按年份分组。题 4 的四个选项只有 A、B、C、D 标号、没有文字，这是刻意保留的，标号后留空不算缺项。
+      - >-
+        每道题必须作答：将该题所选选项前的 [ ] 改为 [x]，全卷恰好 7 处 [x]，每题恰好一处；不能全部不选，也不能一题勾选多项。整卷没有任何 [x]、某题未勾选或一题多选均判为未完成作答。
+      - >-
+        答案只能通过勾选产生，学生不得在提交文件中自行添加正确答案、答案解析或答案速查表；除勾选外不得改动作答说明等教师模板文字。
+      - >-
+        本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项数量由前置确定性检查负责，数量通过不代表作答完成。
+      - >-
+        迟交由系统按 tiered 分段规则自动限制成绩上限，不阻止合并；文本审核只检查作业内容本身是否完整准确，严禁以超过截止时间、推送时间晚于截止时间为由判定 FAIL，也不要将报告模板中的截止时间说明当成内容驳回依据。
+  Lab19:
+    enabled: true
+    deadline: "2026-11-27T00:00:00+08:00"
+    grading:
+      mode: tiered
+      max_points: "10.00"
+    min_nonempty_lines: 5
+    allow_extra_files: false
+    vision_review: false
+    ocr_review: false
+    report_template: homework/Lab19/Lab19.md
+    # 第一阶段数量预检，仅对本次新发布的 Lab19 启用，不影响 Lab1—Lab18。
+    template_metrics:
+      enabled: true
+      report_file: Lab19.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    required_files:
+      - Lab19.md
+      - imgs/2012_q9_stem1.png
+      - imgs/2022_q8_stem1.png
+    review_points:
+      - >-
+        本次为纯书面作业，只提交 Lab19.md 和 imgs 目录下的 2 张题图，共 3 个文件，没有程序；不得因缺少 CMakeLists.txt、源码文件、运行截图、程序输出或 imgs 目录中的其他图片而判为不完整。
+      - >-
+        imgs 目录中的 2 张题图必须与 homework/Lab19/imgs/ 中的同名文件逐一对应，不得修改、重命名、替换或删除；Lab19.md 中所有图片引用路径必须保持不变。题 9 对应 imgs/2012_q9_stem1.png，题 10 对应 imgs/2022_q8_stem1.png；缺少任一题图文件或改动引用路径判为不完整。
+      - >-
+        Lab19.md 必须保留作业模板的完整题目结构：题 1 到题 10 共 10 道单项选择题，按题型分为四组，每题 4 个选项，全卷共 40 个选项；不得删除、合并、新增题目或选项，不得改写题面，不得调整选项顺序，不得把按题型分组改回按年份分组。
+      - >-
+        每道题必须作答：将该题所选选项前的 [ ] 改为 [x]，全卷恰好 10 处 [x]，每题恰好一处；不能全部不选，也不能一题勾选多项。整卷没有任何 [x]、某题未勾选或一题多选均判为未完成作答。
+      - >-
+        答案只能通过勾选产生，学生不得在提交文件中自行添加正确答案、答案解析或答案速查表；除勾选外不得改动作答说明等教师模板文字。
+      - >-
+        本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项数量由前置确定性检查负责，数量通过不代表作答完成。
+      - >-
+        迟交由系统按 tiered 分段规则自动限制成绩上限，不阻止合并；文本审核只检查作业内容本身是否完整准确，严禁以超过截止时间、推送时间晚于截止时间为由判定 FAIL，也不要将报告模板中的截止时间说明当成内容驳回依据。
+  Lab20:
+    enabled: true
+    deadline: "2026-12-01T00:00:00+08:00"
+    grading:
+      mode: tiered
+      max_points: "10.00"
+    min_nonempty_lines: 5
+    allow_extra_files: false
+    vision_review: false
+    ocr_review: false
+    report_template: homework/Lab20/Lab20.md
+    # 第一阶段数量预检，仅对本次新发布的 Lab20 启用，不影响 Lab1—Lab19。
+    template_metrics:
+      enabled: true
+      report_file: Lab20.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    required_files:
+      - Lab20.md
+    review_points:
+      - >-
+        本次为纯书面作业，只提交 Lab20.md 一个文件；9 道题全部是文字题，模板中没有题图，也不设 imgs 目录。不得因缺少 imgs 目录、图片文件、CMakeLists.txt、源码文件、运行截图或程序输出而判为不完整。
+      - >-
+        Lab20.md 必须保留作业模板的完整题目结构：题 1 到题 9 共 9 道单项选择题，按题型分为四组，每题 4 个选项，全卷共 36 个选项；不得删除、合并、新增题目或选项，不得改写题面，不得调整选项顺序，不得把按题型分组改回按年份分组。题 2 选项后有一段以「提示（题 2）」开头的教师说明，用列表列出四类应用场合各自的技术路线，属于有意保留的解题引导，不算改写题面，也不构成新增选项。
+      - >-
+        题 2 的提示段必须原样保留：不得删除、缩短或改写成个人笔记，也不得在其中追加自认为正确的选项结论；其余各题没有提示段，不得自行添加。
+      - >-
+        每道题必须作答：将该题所选选项前的 [ ] 改为 [x]，全卷恰好 9 处 [x]，每题恰好一处；不能全部不选，也不能一题勾选多项。整卷没有任何 [x]、某题未勾选或一题多选均判为未完成作答。
+      - >-
+        答案只能通过勾选产生，学生不得在提交文件中自行添加正确答案、答案解析或答案速查表；除勾选外不得改动作答说明等教师模板文字，也不得在题目旁添加自行演算的地址表或计算过程。
+      - >-
+        本文本阶段只检查文件完整性与作答完整性，即每题是否填写了答案，不判断所选选项是否正确，不核对、不解释正确答案，也不因答案分布或与他人相同而判为不合格；内容正确性将在期末统一检测。题目、选项数量由前置确定性检查负责，数量通过不代表作答完成。
+      - >-
+        迟交由系统按 tiered 分段规则自动限制成绩上限，不阻止合并；文本审核只检查作业内容本身是否完整准确，严禁以超过截止时间、推送时间晚于截止时间为由判定 FAIL，也不要将报告模板中的截止时间说明当成内容驳回依据。
