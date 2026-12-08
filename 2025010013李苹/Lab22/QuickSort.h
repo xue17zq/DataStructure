@@ -13,7 +13,7 @@ int partition(int a[], int low, int high) {
         a[high] = a[low];
     }
     a[low] = pivot;
-    return -1;
+    return low;
 }
 
 // 快速排序：对区间 a[low..high] 进行升序排序。
