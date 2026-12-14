@@ -17,7 +17,7 @@ int partition(int a[], int low, int high) {
     int temp = a[low];
     a[low] = a[i];
     a[i] = temp;
-    return -1;
+    return i;
 }
 
 // 快速排序：对区间 a[low..high] 进行升序排序。
